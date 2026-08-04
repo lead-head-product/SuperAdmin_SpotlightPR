@@ -1,0 +1,45 @@
+/**
+ * Cloudflare Worker configuration for SpotlightPR CMS.
+ *
+ * Resources:
+ *   D1: spotlightpr-cms-db (4edb713b-1a3f-4091-a7b0-a09e8a54c1d8)
+ *   R2: spotlightpr-blog-media
+ *
+ * Local development uses miniflare/wrangler local D1 + R2 automatically.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spotlight-pr-cms",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2025-02-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // true = Worker handles /api and /media first; SPA assets via ASSETS binding / notFound
+    "run_worker_first": true
+  },
+  "vars": {
+    "PUBLIC_SITE_ORIGIN": "https://spotlightpr.io",
+    "ADMIN_ORIGIN": "https://superadmin.spotlightpr.io",
+    "MEDIA_PUBLIC_BASE": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "spotlightpr-cms-db",
+      "database_id": "4edb713b-1a3f-4091-a7b0-a09e8a54c1d8",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "spotlightpr-blog-media"
+    }
+  ]
+  // Secrets (set via `wrangler secret put <NAME>`):
+  //   SESSION_SECRET   — long random string for session hardening
+  //   BOOTSTRAP_SECRET — one-time secret to create the first admin
+}

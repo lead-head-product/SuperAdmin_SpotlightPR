@@ -1,0 +1,15 @@
+# Copy to .dev.vars for local Wrangler development.
+# Never commit real secrets.
+
+# Long random string used when hashing session tokens (optional extra salt).
+# Generate: openssl rand -hex 32
+SESSION_SECRET=change-me-to-a-long-random-string
+
+# Used only to create the first admin when the users table is empty.
+# Generate: openssl rand -hex 24
+BOOTSTRAP_SECRET=change-me-bootstrap-secret
+
+# Origins for CORS / cookie behavior during local dev.
+# (Also defined as wrangler vars; these can override if needed.)
+PUBLIC_SITE_ORIGIN=http://localhost:5173
+ADMIN_ORIGIN=http://localhost:5173
