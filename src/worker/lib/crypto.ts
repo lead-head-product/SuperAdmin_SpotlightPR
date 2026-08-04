@@ -1,3 +1,5 @@
+import { PBKDF2_HASH, PBKDF2_ITERATIONS, PBKDF2_KEY_BITS } from "../../shared/password";
+
 const textEncoder = new TextEncoder();
 
 export function generateId(): string {
@@ -43,16 +45,21 @@ export async function sha256Hex(input: string): Promise<string> {
 /**
  * PBKDF2-SHA256 password hash.
  * Format: pbkdf2$sha256$iterations$salt_b64url$hash_b64url
+ *
+ * Iteration count is capped at Cloudflare Workers' Web Crypto maximum (100_000).
  */
-export async function hashPassword(password: string, iterations = 310_000): Promise<string> {
+export async function hashPassword(
+  password: string,
+  iterations: number = PBKDF2_ITERATIONS,
+): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const keyMaterial = await crypto.subtle.importKey("raw", textEncoder.encode(password), "PBKDF2", false, [
     "deriveBits",
   ]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations, hash: PBKDF2_HASH },
     keyMaterial,
-    256,
+    PBKDF2_KEY_BITS,
   );
   return `pbkdf2$sha256$${iterations}$${bufferToBase64Url(salt)}$${bufferToBase64Url(bits)}`;
 }
@@ -61,7 +68,8 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const parts = stored.split("$");
   if (parts.length !== 5 || parts[0] !== "pbkdf2" || parts[1] !== "sha256") return false;
   const iterations = Number(parts[2]);
-  if (!Number.isFinite(iterations) || iterations < 100_000) return false;
+  // Workers only support up to 100_000 iterations; reject anything above that range.
+  if (!Number.isFinite(iterations) || iterations < 1 || iterations > PBKDF2_ITERATIONS) return false;
   const salt = base64UrlToBytes(parts[3]!);
   const expected = parts[4]!;
 
@@ -69,9 +77,9 @@ export async function verifyPassword(password: string, stored: string): Promise<
     "deriveBits",
   ]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations, hash: PBKDF2_HASH },
     keyMaterial,
-    256,
+    PBKDF2_KEY_BITS,
   );
   const actual = bufferToBase64Url(bits);
   return timingSafeEqual(actual, expected);

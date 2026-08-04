@@ -405,7 +405,7 @@ package.json
 
 ## 17. Security notes
 
-- Passwords: PBKDF2-SHA256 (310k iterations), never plaintext  
+- Passwords: PBKDF2-SHA256 (100k iterations; Cloudflare Workers Web Crypto max), never plaintext  
 - Sessions: opaque token in HttpOnly cookie; only SHA-256 hash stored in D1  
 - No auth tokens in `localStorage`  
 - Parameterized D1 queries  

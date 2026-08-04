@@ -12,6 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes, pbkdf2Sync } from "node:crypto";
 import { randomUUID } from "node:crypto";
+import { PBKDF2_ITERATIONS, PBKDF2_KEY_BITS } from "../src/shared/password";
 
 function arg(name: string): string | undefined {
   const idx = process.argv.indexOf(`--${name}`);
@@ -31,9 +32,10 @@ function bufferToBase64Url(buf: Buffer): string {
     .replace(/=+$/g, "");
 }
 
-function hashPassword(password: string, iterations = 310_000): string {
+/** Same format as Worker hashPassword: pbkdf2$sha256$iterations$salt$hash */
+function hashPassword(password: string, iterations: number = PBKDF2_ITERATIONS): string {
   const salt = randomBytes(16);
-  const hash = pbkdf2Sync(password, salt, iterations, 32, "sha256");
+  const hash = pbkdf2Sync(password, salt, iterations, PBKDF2_KEY_BITS / 8, "sha256");
   return `pbkdf2$sha256$${iterations}$${bufferToBase64Url(salt)}$${bufferToBase64Url(hash)}`;
 }
 
